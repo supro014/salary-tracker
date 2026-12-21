@@ -1,4 +1,5 @@
 require('dotenv/config');
+const path = require('node:path');
 const express = require('express');
 const { FinanceDatabase } = require('./db');
 
@@ -27,7 +28,7 @@ const requireAuth = asyncHandler(async (req, res, next) => {
 });
 
 app.use(express.json({ limit: '2mb' }));
-app.use(express.static(__dirname));
+app.use(express.static(path.join(__dirname, 'public')));
 
 let initPromise = null;
 app.use(asyncHandler(async (_req, _res, next) => {
