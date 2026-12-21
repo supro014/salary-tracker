@@ -29,6 +29,18 @@ const requireAuth = asyncHandler(async (req, res, next) => {
 app.use(express.json({ limit: '2mb' }));
 app.use(express.static(__dirname));
 
+let initPromise = null;
+app.use(asyncHandler(async (_req, _res, next) => {
+  if (!initPromise) {
+    initPromise = db.init().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  await initPromise;
+  next();
+}));
+
 // Проверка здоровья сервера
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
@@ -208,13 +220,17 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Внутренняя ошибка сервера' });
 });
 
-db.init()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`FinTracker server listening on http://localhost:${PORT}`);
+if (require.main === module) {
+  db.init()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`FinTracker server listening on http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Не удалось инициализировать базу данных:', err);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error('Не удалось инициализировать базу данных:', err);
-    process.exit(1);
-  });
+}
+
+module.exports = app;
